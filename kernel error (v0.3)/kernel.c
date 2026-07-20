@@ -32,6 +32,8 @@ char get_ascii_char(unsigned char scancode) {
 
 void kernel_main() {
 	char* video_memory = (char*)0xB8000;
+	
+	inb(0x60);
 
 	outb(0x64, 0x20);
 	delay(1000000);
@@ -72,24 +74,29 @@ void kernel_main() {
 	}
 
 	int start_input_ptr = ptr;
-	int current_ptr = ptr;
 
 	char user_input[5] = {0};
+	
 	int input_len = 0;
-
+	int response_pointer = ptr;
 
 	unsigned char last_scancode = 0;
 
 	while(1) {
-		if ((inb(0x64) & 1) == 0) {
+		if ((inb(0x64) & 0x01) == 0) {
 			continue;
 		}
 
 		unsigned char scancode = inb(0x60);
+		
+		unsigned char a = inb(0x61);
+		outb(0x61, a | 0x80);
+		outb(0x61, a & 0x7F);
+		
 	if (scancode == 0x0E) {
 		if (input_len > 0) {
-			current_ptr -= 2;
-			video_memory[current_ptr] = ' ';
+			response_pointer -= 2;
+			video_memory[response_pointer] = ' ';
 			input_len--;
 			user_input[input_len] = 0;
 		}
@@ -129,9 +136,9 @@ void kernel_main() {
 
 	char  c = get_ascii_char(scancode);
 	if (c !=0 && input_len < 5) {
-		video_memory[current_ptr] = c;
-		video_memory[current_ptr+1] = 0x0F;
-		current_ptr += 2;
+		video_memory[response_pointer] = c;
+		video_memory[response_pointer+1] = 0x0F;
+		response_pointer += 2;
 		user_input[input_len] = c;
 		input_len++;
 		delay(5000000);
